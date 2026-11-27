@@ -1,0 +1,22 @@
+# Gradle / Android 构建产物
+build/
+.gradle/
+local.properties
+*.apk
+*.ap_
+*.aab
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 调试/临时
+*.log
+*.tmp
+*.bak
+
+# 签名证书（私钥，严禁入库）
+*.keystore
+*.jks
