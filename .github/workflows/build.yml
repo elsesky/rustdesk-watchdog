@@ -20,11 +20,30 @@ jobs:
           distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          # windows-latest runner 自带 Android SDK（ANDROID_HOME 已设，通常在 C:\Android\Sdk）
+          Write-Host "ANDROID_HOME=$env:ANDROID_HOME"
+          $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+          # 探测 sdkmanager 路径（cmdline-tools 结构可能不同）
+          $sm = @("$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat",
+                  "$env:ANDROID_HOME\cmdline-tools\bin\sdkmanager.bat") |
+                Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $sm) { Write-Error "sdkmanager 未找到"; exit 1 }
+          Write-Host "用 sdkmanager: $sm"
+          # 接受 license（echo y 喂输入，避免交互卡住）+ 装组件
+          "y`ny`ny`ny`n" | & $sm --licenses
+          & $sm "platforms;android-34" "build-tools;34.0.0"
+          Write-Host "SDK 装完，platforms 目录:"
+          Get-ChildItem "$env:ANDROID_HOME\platforms" -ErrorAction SilentlyContinue
+        shell: pwsh
 
       - name: Restore keystore from secret
         run: |
-          echo "${{ secrets.RD_KEYSTORE_BASE64 }}" | Out-File -FilePath .\rd-watchdog-release.keystore -Encoding byte
+          # base64 解码重建 keystore（Out-File -Encoding byte 会写入原始文本，需真正解码）
+          $b64 = "${{ secrets.RD_KEYSTORE_BASE64 }}"
+          $bytes = [Convert]::FromBase64String($b64)
+          [IO.File]::WriteAllBytes("$PWD\rd-watchdog-release.keystore", $bytes)
+          Write-Host "keystore 已重建，大小: $((Get-Item .\rd-watchdog-release.keystore).Length) 字节"
         shell: pwsh
 
       - name: Build release APK
