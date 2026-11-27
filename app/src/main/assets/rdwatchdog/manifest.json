@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "module_version": 10200,
+  "module_version_name": "1.2.0",
+  "deploy_root": "/data/adb/rustdesk_watchdog",
+  "provision_policy_default": "repair",
+  "files": [
+    {
+      "path": "bin/rd-watchdog.sh",
+      "target": "bin/rd-watchdog.sh",
+      "mode": "755",
+      "owner": "root",
+      "role": "L2",
+      "sha256": "5c9ce3c7c882d4312eb3082a8d2ed9cb603058c989f906d79d6e2db95c21c4ea"
+    },
+    {
+      "path": "bin/rd-supervisor.sh",
+      "target": "bin/rd-supervisor.sh",
+      "mode": "755",
+      "owner": "root",
+      "role": "L3",
+      "sha256": "1d7d786f8636b73fa9485092c5522e43a5bd8346f4ff6cd02342933a39905f49"
+    },
+    {
+      "path": "bin/dump_state.sh",
+      "target": "bin/dump_state.sh",
+      "mode": "755",
+      "owner": "root",
+      "role": "diag",
+      "sha256": "47c60b45ae5af1b9e0fb4b5f8959bb57fb83262eed6d6e344f10acada7d41cf4"
+    },
+    {
+      "path": "etc/config.default.env",
+      "target": "etc/config.default.env",
+      "mode": "644",
+      "owner": "root",
+      "role": "config",
+      "sha256": "067f8a0b80485c9a367c92174224ff73e39d57fc85fa0ad23abe4a94eb15a77e"
+    }
+  ],
+  "service_d": {
+    "path": "etc/99-rd-boot.sh",
+    "target": "/data/adb/service.d/99-rd-boot.sh",
+    "mode": "755",
+    "sha256": "7a2df2b7d7602c7cab14ebb645dff4ce5911411bff757f404365754addf05a28"
+  },
+  "compat": {
+    "rd_package": "com.carriez.flutter_hbb",
+    "min_android_sdk": 33
+  },
+  "gen": "2026-11-25T19:15:00Z"
+}

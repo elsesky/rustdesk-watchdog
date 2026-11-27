@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.elsesky.rdwatchdog'
+    // compileSdk 34：androidx.core 1.12.0 要求 >=34（AAR metadata 强制）
+    // 与 targetSdk 33 独立：编译用 34 API，运行行为按 33 opt-in
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.elsesky.rdwatchdog"
+        // minSdk 29 = Android 10：覆盖绝大多数 root 手机（原 33 导致低版本"无法识别安装包"）
+        // 代码未用 Android 11+ 独有 API，NotificationChannel/startForeground 均做了版本判断
+        minSdk 29
+        targetSdk 33
+        versionCode 4
+        versionName "1.2.0"
+    }
+
+    // release 签名：从环境变量读取（keystore 文件严禁入库，见 .gitignore）。
+    // 本地编译：export RD_KEYSTORE=/path/to/rd-watchdog-release.keystore
+    //           export RD_STORE_PASS=... RD_KEY_ALIAS=rdwatchdog RD_KEY_PASS=...
+    // GitHub Actions：从 Secrets 解码重建 keystore 后设同样环境变量。
+    // 未设环境变量时 release 回退到 debug 签名（仅本地调试用，不可分发）。
+    signingConfigs {
+        release {
+            def ksFile = System.getenv('RD_KEYSTORE')
+            if (ksFile != null && file(ksFile).exists()) {
+                storeFile file(ksFile)
+                storePassword System.getenv('RD_STORE_PASS')
+                keyAlias System.getenv('RD_KEY_ALIAS')
+                keyPassword System.getenv('RD_KEY_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            def ksFile = System.getenv('RD_KEYSTORE')
+            if (ksFile != null && file(ksFile).exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // assets 下的 root 脚本不参与压缩（保持原样，部署引擎按 sha256 校验）
+    androidResources {
+        noCompress 'sh', 'env', 'json'
+    }
+}
+
+dependencies {
+    // Phase 0 骨架阶段零外部依赖（纯 framework API），
+    // 规避 AGP 8.7.3 传递 kotlin-stdlib 1.8.22 与 jdk7/jdk8 1.6.21 的 duplicate class 冲突。
+    // Phase 3 若需 appcompat 等新依赖，届时用 constraints/force 对齐 kotlin-stdlib 版本。
+}

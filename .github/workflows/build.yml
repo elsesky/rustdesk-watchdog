@@ -1,0 +1,50 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Restore keystore from secret
+        run: |
+          echo "${{ secrets.RD_KEYSTORE_BASE64 }}" | Out-File -FilePath .\rd-watchdog-release.keystore -Encoding byte
+        shell: pwsh
+
+      - name: Build release APK
+        run: |
+          $env:RD_KEYSTORE = "$PWD\rd-watchdog-release.keystore"
+          $env:RD_STORE_PASS = "${{ secrets.RD_STORE_PASS }}"
+          $env:RD_KEY_ALIAS = "${{ secrets.RD_KEY_ALIAS }}"
+          $env:RD_KEY_PASS = "${{ secrets.RD_KEY_PASS }}"
+          .\gradlew.bat :app:assembleRelease
+        shell: pwsh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rd-watchdog-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/outputs/apk/release/app-release-unsigned.apk
+          generate_release_notes: true
