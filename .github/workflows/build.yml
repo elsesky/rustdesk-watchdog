@@ -55,15 +55,25 @@ jobs:
           .\gradlew.bat :app:assembleRelease
         shell: pwsh
 
+      - name: List release APK output
+        run: |
+          Get-ChildItem "app\build\outputs\apk\release\" -Filter *.apk | ForEach-Object { Write-Host "产出: $($_.Name) $($_.Length) 字节" }
+        shell: pwsh
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: rd-watchdog-apk
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          # 配了 signingConfig 后产出 app-release.apk（带签名）；未配时是 app-release-unsigned.apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/app-release-unsigned.apk
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
           generate_release_notes: true
